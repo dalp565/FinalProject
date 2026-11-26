@@ -61,6 +61,8 @@ class Version01ListApp(App[None]):
         option_list = self.query_one("#record-list", OptionList)
         option_list.highlighted = 0
         self.query_one("#filter-input", Input).focus()
+
+
     def _apply_filter(self, query: str) -> None:
         """Filter ``#record-list`` to records whose values contain ``query``.
 
@@ -69,13 +71,13 @@ class Version01ListApp(App[None]):
                 empty or whitespace-only string shows all records.
         """
         # 1. Normalize the search text for case-insensitive substring matching.
-        needle = query.strip().lower()
+        filter_text = query.strip().lower()
         # 2. Collect real indexes from `self._records` whose values match
         #    (or keep every index when the filter box is empty).
         self._filtered_indices = [
             i
             for i, rec in enumerate(self._records)
-            if not needle or any(needle in str(v).lower() for v in rec.values())
+            if not filter_text or filter_text in str(rec.get("name") or "").lower()
         ]
 
         # 3. Query `#record-list` and replace its displayed rows in place.
@@ -90,7 +92,7 @@ class Version01ListApp(App[None]):
         total = len(self._records)
         shown = len(self._filtered_indices)
         option_list.border_title = (
-            f"Items ({shown}/{total})" if needle else f"Items ({total})"
+            f"Items ({shown}/{total})" if filter_text else f"Items ({total})"
         )
         # 5. Reset the highlight to the first visible match (when any exist).
         if self._filtered_indices:

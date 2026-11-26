@@ -1,26 +1,30 @@
-/* Stage 1 Stylesheet (stage1_list.py)
- * Run `textual run --dev stages/stage1_list.py` to live-reload CSS edits.
- *
- * Selectors used in this file:
- * - Type selector (e.g. `Screen`): targets every widget of that class.
- * - ID selector (`#name`): starts with `#` and targets the single widget
- *   created with `id="name"` in `compose()` (for example, `#workspace`
- *   matches `Vertical(id="workspace")`). Because `#` starts an ID selector,
- *   TCSS comments use block comments instead of `#`.
+/* Stage 2 Stylesheet (stage2_filter.py)
+ * Adds the top #filter-bar above #workspace.
+ * Run `textual run --dev stages/stage2_filter.py` to live-reload CSS edits.
  */
 
-/* Type selector: stack Header, #workspace, and Footer vertically. */
+/* Stack Header, #filter-bar, #workspace, and Footer vertically. */
 Screen {
     layout: vertical;
 }
 
-/* ID selector: targets `Vertical(id="workspace")` from `compose()`. */
+/* Main content area between #filter-bar and Footer. */
 #workspace {
     height: 1fr;        /* Fill all remaining vertical space */
     padding: 1 2;       /* 1 cell top/bottom, 2 cells left/right */
 }
 
-/* ID selector: targets `OptionList(..., id="record-list")` from `compose()`. */
+/* NEW in Stage 2: top search bar spanning the width of the app. */
+#filter-bar {
+    height: auto;        /* Shrink tightly around the Input widget */
+    padding: 1 2 0 2;    /* Align left/right margins with #workspace */
+}
+
+#filter-input {
+    width: 1fr;          /* Stretch across the full width of #filter-bar */
+}
+
+/* Selectable list displaying matching dictionary items. */
 #record-list {
     height: 1fr;            /* Expand to fill the workspace height */
     border: round $accent;  /* Rounded border with border_title support */
