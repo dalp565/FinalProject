@@ -49,7 +49,7 @@ class Version01ListApp(App[None]):
         Binding("q", "quit", "Quit"),
     ]
 
-
+    
     def __init__(self, initial_records: list[FormRecord]) -> None:
         if not initial_records:
             raise ValueError("initial_records must contain at least one dictionary.")
@@ -83,5 +83,27 @@ class Version01ListApp(App[None]):
         option_list.focus()
 
 
+# This endpoint returns one post as a JSON object.
+API_URL = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/Mods.json"
+HEADERS = {"User-Agent": "api-get-lesson/1.0"}
+
+# this function searches the open API
+def get_all_mods(source_url):
+    try:
+        # GET retrieves data; the timeout limits waiting for network activity.
+        response = requests.get(API_URL, headers=HEADERS, timeout=10)
+        # HTTP errors such as 404 do not automatically raise an exception.
+        response.raise_for_status()
+        # Convert the JSON response into a Python dictionary.
+        post = response.json()
+    except requests.RequestException as error:
+        print(f"Could not retrieve the post: {error}")
+        raise SystemExit(1) from error
+    except ValueError as error:
+        print(f"The API did not return valid JSON: {error}")
+        raise SystemExit(1) from error
+    return (post)
+
 if __name__ == "__main__":
-    Version01ListApp(DEFAULT_RECORDS).run()
+    mod_list = get_all_mods(API_URL)
+    Version01ListApp(mod_list).run()
