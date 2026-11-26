@@ -5,44 +5,18 @@ from typing import ClassVar
 
 import json
 import requests
+from textual import on
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
-from textual.containers import Vertical
-from textual.widgets import Footer, Header, OptionList
+from textual.containers import Vertical, Horizontal
+from textual.widgets import Footer, Header, OptionList, Input
 
 FormValue = str | int | float| bool
 FormRecord = dict[str, FormValue]
 
-DEFAULT_RECORDS: list[FormRecord] = [
-    {
-        "username": "lotus_mom",
-        "email": "mom@example.com",
-        "port":8080,
-        "timeout_sec": 3.5,
-        "auto_sec": True,
-        "notifications": False,
-    },
-    {
-        "username": "operator_tenno",
-        "email": "tenno@example.com",
-        "port": 9000,
-        "timeout_sec": 5.0,
-        "auto_save": True,
-        "notifications": True,
-    },
-    {
-        "username": "drifer_tenno",
-        "email": "spacetrauma@example.com",
-        "port":8443,
-        "timeout_sec": 2.0,
-        "auto_save": False,
-        "notifications": True,
-    },
-]
-
 
 class Version01ListApp(App[None]):
-    TITLE = "Stage 1: Item List"
+    TITLE = "Stage 2: Add a filter"
     SUB_TITLE = "Displaying a list[dict] with OptionList"
     CSS_PATH = "stage1_list.tcss"
     BINDINGS: ClassVar[list[BindingType]] = [
@@ -56,16 +30,22 @@ class Version01ListApp(App[None]):
         
         super().__init__()
         self._records: list[FormRecord] = [dict(rec) for rec in initial_records]
+        self._filtered_indices:list[int] = list(range(len(self._records)))
 
 
     # Indexes and lists out the items.
     def _record_label(self, index: int, record: FormRecord) -> str:
-        summary = next(iter(record.values()), f"Record {index + 1}")
-        return f"{index + 1}. {summary}"
+        summary = record.get("name")
+        return summary
 
 
     def compose(self) -> ComposeResult:
         yield Header()
+        with Horizontal(id="filter-bar"):
+            yield Input(
+                placeholder="Filter items by any value(CTRL+F)",
+                id = "filter-input"
+            )
 
 
         with Vertical(id="workspace"):
@@ -80,8 +60,81 @@ class Version01ListApp(App[None]):
     def on_mount(self) -> None:
         option_list = self.query_one("#record-list", OptionList)
         option_list.highlighted = 0
-        option_list.focus()
+        self.query_one("#filter-input", Input).focus()
+    def _apply_filter(self, query: str) -> None:
+        """Filter ``#record-list`` to records whose values contain ``query``.
 
+        Args:
+            query: Case-insensitive search text from ``#filter-input``. An
+                empty or whitespace-only string shows all records.
+        """
+        # 1. Normalize the search text for case-insensitive substring matching.
+        needle = query.strip().lower()
+        # 2. Collect real indexes from `self._records` whose values match
+        #    (or keep every index when the filter box is empty).
+        self._filtered_indices = [
+            i
+            for i, rec in enumerate(self._records)
+            if not needle or any(needle in str(v).lower() for v in rec.values())
+        ]
+
+        # 3. Query `#record-list` and replace its displayed rows in place.
+        option_list = self.query_one("#record-list", OptionList)
+        option_list.clear_options()
+        option_list.add_options(
+            [self._record_label(i, self._records[i]) for i in self._filtered_indices]
+        )
+
+        # 4. Update the border title to show "Items (shown/total)" while
+        #    filtered, or "Items (total)" when the search box is cleared.
+        total = len(self._records)
+        shown = len(self._filtered_indices)
+        option_list.border_title = (
+            f"Items ({shown}/{total})" if needle else f"Items ({total})"
+        )
+        # 5. Reset the highlight to the first visible match (when any exist).
+        if self._filtered_indices:
+            option_list.highlighted = 0
+
+    # -------------------------------------------------------------------------
+    # Event Handlers (`@on` decorator)
+    # -------------------------------------------------------------------------
+    # Textual widgets communicate by posting Message objects (events) that
+    # bubble up the DOM tree to the App. `@on(MessageClass, "css-selector")`
+    # binds a method to a specific message from matching widgets—cleaner than
+    # the `on_input_changed` naming convention because you can pick any method
+    # name and scope it to `#filter-input` so future Inputs won't trigger it.
+    #
+    # `Input.Changed` fires on every keystroke, passing the new text in
+    # `event.value`.
+    @on(Input.Changed, "#filter-input")
+    def handle_filter_changed(self, event: Input.Changed) -> None:
+        """Re-filter the list immediately on every keystroke.
+
+        Args:
+            event: Textual ``Input.Changed`` message containing the updated
+                text in ``event.value``.
+        """
+        # Pass the latest text from the Input widget into our filter helper.
+        self._apply_filter(event.value)
+
+    # `Input.Submitted` fires when the user presses Enter inside `#filter-input`.
+    # Notice that the `event` parameter is optional with `@on`: when a handler
+    # doesn't need data from the message, you can omit `event` completely.
+    @on(Input.Submitted, "#filter-input")
+    def handle_filter_submitted(self) -> None:
+        """Move focus into ``#record-list`` when Enter is pressed in the filter."""
+        # Hand keyboard focus to the OptionList so Up/Down arrows immediately
+        # navigate the filtered results without pressing Tab first.
+        self.query_one("#record-list", OptionList).focus()
+
+    # Action methods follow Textual's `action_<name>()` naming convention and
+    # are triggered automatically by matching entries in `BINDINGS` (here
+    # `Binding("ctrl+f", "focus_filter", "Filter")`) or via the Command Palette.
+    def action_focus_filter(self) -> None:
+        """Focus the top filter input (bound to ``Ctrl+F``)."""
+        # Move keyboard focus back to `#filter-input` from anywhere in the app.
+        self.query_one("#filter-input", Input).focus()
 
 # This endpoint returns one post as a JSON object.
 API_URL = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/Mods.json"
