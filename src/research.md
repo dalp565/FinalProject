@@ -19,6 +19,9 @@ Coding with Russ's guide to drag and drop in pygame:
 Tech with Tim's guide to JSON:
 - https://www.youtube.com/watch?v=-51jxlQaxyA
 
+How to use requests in Python:
+- https://requests.readthedocs.io/en/latest/
+
 Pygame library:
 - Mouse and clicking/focused: https://www.pygame.org/docs/ref/key.html?highlight=text%20box
 - Custom shapes/drawing on the "surface": https://www.pygame.org/docs/ref/draw.html
@@ -34,6 +37,8 @@ Pygame library:
 
 ### Offical dev supported wiki:
 - https://wiki.warframe.com/
+- https://wiki.warframe.com/w/Damage/Calculation
+- 
 
 ### Player-made API:
 - Warframe status API: https://docs.warframestat.us/ 

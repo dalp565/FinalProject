@@ -6,7 +6,7 @@ import requests
 
 # This endpoint returns one post as a JSON object.
 API_URL = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/Mods.json"
-HEADERS = {"User-Agent": "api-get-lesson/1.0"}
+HEADERS = {"User-Agent": "api-get-lesson/2.0"}
 
 # this function searches the open API
 def get_all_mods(source_url):
@@ -36,6 +36,8 @@ def find_match_mods(mod_search, mods_list):
     return mod_names
 
 
+
+
     
 def main():
 # List the returned field names, then display the full response and selected values.
@@ -47,7 +49,8 @@ def main():
     running = True
     while running:
         # okay so here's where the user puts their input
-        user_input = input("\nEnter a name you want to find or enter quit to stop: ")
+        user_input = input(
+        "\nWhat are you looking for today Operator?: ")
         if user_input.lower() == "quit":
             running = False
         #TODO: if =/= result print error msg
@@ -59,18 +62,14 @@ def main():
                 for character in ERRORMESSAGE:
                     print(character, end="", flush=True )
                     time.sleep(0.1)
-            # elif mod_names == ("name"):
-            #     print("\n Were you looking for this Operator?")
-            #     for result in mod_names
-            #         print(f"{result.get("name")}")
             else:
                 # Human for "here are the results I found"
-                FOUNDMESSAGE = f"\nMods with the polarity {user_input}: \n"
+                FOUNDMESSAGE = f"\nMods with {user_input}: \n"
                 for character in FOUNDMESSAGE:
                     print ( character, end="", flush = True)
                     time.sleep(0.1)
                 # prints results in a for loop indented
-                for result in mod_names:
+                for result in mod_names in enumerate:
                     print (f"\t{result.get("name")}", flush=True)
                     time.sleep(0.1)
 main()
