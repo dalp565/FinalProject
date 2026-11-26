@@ -9,15 +9,16 @@ from textual import on
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
 from textual.containers import Vertical, Horizontal
-from textual.widgets import Footer, Header, OptionList, Input
+from textual.widgets import Footer, Header, OptionList, Input, SelectionList
 
 FormValue = str | int | float| bool
 FormRecord = dict[str, FormValue]
+# Future params to ignore: "archwing", ""
 
 
 class Version01ListApp(App[None]):
     TITLE = "Stage 2: Add a filter"
-    SUB_TITLE = "Displaying a list[dict] with OptionList"
+    SUB_TITLE = "Displaying a list[dict] with SelectionList"
     CSS_PATH = "stage1_list.tcss"
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("q", "quit", "Quit"),
@@ -31,6 +32,7 @@ class Version01ListApp(App[None]):
         super().__init__()
         self._records: list[FormRecord] = [dict(rec) for rec in initial_records]
         self._filtered_indices:list[int] = list(range(len(self._records)))
+        self.selected_indices: set[int]= set()
 
 
     # Indexes and lists out the items.
@@ -50,17 +52,21 @@ class Version01ListApp(App[None]):
 
         with Vertical(id="workspace"):
             labels = [self._record_label(i, rec) for i, rec in enumerate(self._records)]
-            option_list = OptionList(*labels, id="record-list")
-            option_list.border_title = f"Items ({len(self._records)})"
-            yield option_list
+            selection_list = SelectionList(*labels, id="record-list")
+            selection_list.border_title = f"Items ({len(self._records)})"
+            yield selection_list
 
         yield Footer()
 
 
     def on_mount(self) -> None:
-        option_list = self.query_one("#record-list", OptionList)
-        option_list.highlighted = 0
+        selection_list = self.query_one("#record-list", SelectionList)
+        selection_list.highlighted = 0
         self.query_one("#filter-input", Input).focus()
+
+
+    def selected_records(self) -> list[FormRecord]:
+        return[self.records[i] for i in sorted (self._selected_indices)]
 
 
     def _apply_filter(self, query: str) -> None:
@@ -81,22 +87,31 @@ class Version01ListApp(App[None]):
         ]
 
         # 3. Query `#record-list` and replace its displayed rows in place.
-        option_list = self.query_one("#record-list", OptionList)
-        option_list.clear_options()
-        option_list.add_options(
-            [self._record_label(i, self._records[i]) for i in self._filtered_indices]
+        selection_list = self.query_one("#record-list", SelectionList)
+        selection_list.clear_options()
+        selection_list.add_options(
+            [
+                (
+                    self._record_label(i, self._records[i]),
+                    i,
+                    i in self._filtered_indices,
+                )
+                for i in self._filtered_indices
+            ]
         )
 
         # 4. Update the border title to show "Items (shown/total)" while
         #    filtered, or "Items (total)" when the search box is cleared.
         total = len(self._records)
         shown = len(self._filtered_indices)
-        option_list.border_title = (
+        selected_count = len(self._selected_indices)
+        count_text = f("{shown}/{total}" if filter_text else f"{total}")
+        selection_list.border_title = (
             f"Items ({shown}/{total})" if filter_text else f"Items ({total})"
         )
         # 5. Reset the highlight to the first visible match (when any exist).
         if self._filtered_indices:
-            option_list.highlighted = 0
+            selection_list.highlighted = 0
 
     # -------------------------------------------------------------------------
     # Event Handlers (`@on` decorator)
@@ -126,9 +141,9 @@ class Version01ListApp(App[None]):
     @on(Input.Submitted, "#filter-input")
     def handle_filter_submitted(self) -> None:
         """Move focus into ``#record-list`` when Enter is pressed in the filter."""
-        # Hand keyboard focus to the OptionList so Up/Down arrows immediately
+        # Hand keyboard focus to the SelectionList so Up/Down arrows immediately
         # navigate the filtered results without pressing Tab first.
-        self.query_one("#record-list", OptionList).focus()
+        self.query_one("#record-list", SelectionList).focus()
 
     # Action methods follow Textual's `action_<name>()` naming convention and
     # are triggered automatically by matching entries in `BINDINGS` (here
