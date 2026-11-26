@@ -1,8 +1,9 @@
-import json
+
 from __future__ import annotations
 
 from typing import ClassVar
 
+import json
 import requests
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
@@ -53,7 +54,7 @@ class Version01ListApp(App[None]):
         if not initial_records:
             raise ValueError("initial_records must contain at least one dictionary.")
         
-            super().__init__()
+        super().__init__()
         self._records: list[FormRecord] = [dict(rec) for rec in initial_records]
 
 
