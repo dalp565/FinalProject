@@ -51,8 +51,11 @@ class Version01ListApp(App[None]):
 
 
         with Vertical(id="workspace"):
-            labels = [self._record_label(i, rec) for i, rec in enumerate(self._records)]
-            selection_list = SelectionList(*labels, id="record-list")
+            items = [
+                (self._record_label(i, rec), i, False)
+                for i, rec in enumerate(self._records)
+            ]
+            selection_list = SelectionList(*items, id="record-list")
             selection_list.border_title = f"Items ({len(self._records)})"
             yield selection_list
 
@@ -105,14 +108,34 @@ class Version01ListApp(App[None]):
         total = len(self._records)
         shown = len(self._filtered_indices)
         selected_count = len(self._selected_indices)
-        count_text = f("{shown}/{total}" if filter_text else f"{total}")
+        count_text = f"{shown}/{total}" if filter_text else f"{total}"
         selection_list.border_title = (
-            f"Items ({shown}/{total})" if filter_text else f"Items ({total})"
+            f"Items ({count_text})-{selected_count}selected"
         )
         # 5. Reset the highlight to the first visible match (when any exist).
         if self._filtered_indices:
             selection_list.highlighted = 0
 
+    @on(SelectionList.SelectionToggled, "#record-list")
+    def handle_selection_toggle(
+        self, event: SelectionList.SelectionToggled[int]
+    )-> None:
+        record_idx = event.selection.value
+
+        is_selected = record_idx in event.selection_list.selected
+        if is_selected:
+            self._selected_indices.add(record_idx)
+        else:
+            self._selected_indices.discard(record_idx)
+
+        total = len(self._records)
+        shown = len(self._filtered_indices)
+        selection_count = len(self._selected_indices)
+        filter_text = self.query_one("#filter-input", Input).value.strip()
+        count_text = f"{shown}/{total}" if filter_text else f"Items ({total})"
+        event.selection_list.border_title = (
+            f"Items ({count_text}) - {selection_count} selected"
+        )
     # -------------------------------------------------------------------------
     # Event Handlers (`@on` decorator)
     # -------------------------------------------------------------------------
