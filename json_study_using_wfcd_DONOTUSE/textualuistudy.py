@@ -32,7 +32,7 @@ class Version01ListApp(App[None]):
         super().__init__()
         self._records: list[FormRecord] = [dict(rec) for rec in initial_records]
         self._filtered_indices:list[int] = list(range(len(self._records)))
-        self.selected_indices: set[int]= set()
+        self._selected_indices: set[int]= set()
 
 
     # Indexes and lists out the items.
