@@ -1,0 +1,8 @@
+Detail window should function like this:
+-------------Mod Description--------------
+Mod name:
+Polarity:
+Base drain:
+Description:
+At Rank:
+Rank 0, Rank 1, Rank 2, Rank 3, Ect...
