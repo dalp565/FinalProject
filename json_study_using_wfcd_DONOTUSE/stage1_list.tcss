@@ -8,6 +8,11 @@ Screen {
     layout: vertical;
 }
 
+#buttons {
+    height: 3;
+    width: auto;
+}
+
 /* Main content area between #filter-bar and Footer. */
 #workspace {
     height: 1fr;        /* Fill all remaining vertical space */
@@ -28,4 +33,17 @@ Screen {
 #record-list {
     height: 1fr;            /* Expand to fill the workspace height */
     border: round $accent;  /* Rounded border with border_title support */
+}
+
+ContentSwitcher {
+    border: round $primary;
+    width: 90%;
+    height: 1fr;
+}
+
+MarkdownH2 {
+    background: $panel;
+    color: yellow;
+    border: none;
+    padding: 0 1;
 }
