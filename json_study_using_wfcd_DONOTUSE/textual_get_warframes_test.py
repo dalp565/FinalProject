@@ -28,7 +28,7 @@ FormRecord = dict[str, FormValue]
 class Version01ListApp(App[None]):
     TITLE = "Stage 2: Add a filter"
     SUB_TITLE = "Displaying a list[dict] with SelectionList"
-    CSS_PATH = "stage1_list.tcss"
+    CSS_PATH = "stage2_buttontest.tcss"
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("q", "quit", "Quit"),
     ]
@@ -70,7 +70,7 @@ class Version01ListApp(App[None]):
                 placeholder="Filter items by any value(CTRL+F)",
                 id = "filter-input"
             )
-            
+
         with Vertical(id="workspace"):
             items = [
                 (self._record_label(i, rec), i, False)
