@@ -35,12 +35,6 @@ Screen {
     border: round $accent;  /* Rounded border with border_title support */
 }
 
-ContentSwitcher {
-    border: round $primary;
-    width: 90%;
-    height: 1fr;
-}
-
 MarkdownH2 {
     background: $panel;
     color: yellow;

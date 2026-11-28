@@ -70,16 +70,7 @@ class Version01ListApp(App[None]):
                 placeholder="Filter items by any value(CTRL+F)",
                 id = "filter-input"
             )
-        with ContentSwitcher(initial="data-table"):  
-            yield DataTable(id="data-table")
-            with VerticalScroll(id="markdown"):
-                yield Markdown(self.MARKDOWN_TEST)
-
-
-    def on_button_pressed(self, event: Button.Pressed) -> None:
-        self.query_one(ContentSwitcher).current = event.button.id  
-
-
+            
         with Vertical(id="workspace"):
             items = [
                 (self._record_label(i, rec), i, False)
@@ -91,9 +82,13 @@ class Version01ListApp(App[None]):
 
         yield Footer()
 
+        with ContentSwitcher(initial="data-table"):  
+            yield DataTable(id="data-table")
+            with VerticalScroll(id="markdown"):
+                yield Markdown(self.MARKDOWN_TEST)
+
 
     def on_mount(self) -> None:
-        self = Version01ListApp(title=TITLE , classes= )
         selection_list = self.query_one("#record-list", SelectionList)
         selection_list.highlighted = 0
         self.query_one("#filter-input", Input).focus()

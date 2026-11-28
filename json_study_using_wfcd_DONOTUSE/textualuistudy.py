@@ -1,15 +1,15 @@
 
 from __future__ import annotations
 
+import json
 from typing import ClassVar
 
-import json
 import requests
 from textual import on
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
-from textual.containers import Vertical, Horizontal
-from textual.widgets import Footer, Header, OptionList, Input, SelectionList
+from textual.containers import Horizontal, Vertical
+from textual.widgets import Footer, Header, Input, SelectionList
 
 FormValue = str | int | float| bool
 FormRecord = dict[str, FormValue]
