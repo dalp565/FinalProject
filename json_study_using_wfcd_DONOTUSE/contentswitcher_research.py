@@ -1,7 +1,9 @@
+from typing import ClassVar
+
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, VerticalScroll
-from textual.widgets import Button, ContentSwitcher, DataTable, Markdown
+from textual.widgets import Button, ContentSwitcher, DataTable, Footer, Header, Markdown
 
 MARKDOWN_EXAMPLE = """# Three Flavours Cornetto
 

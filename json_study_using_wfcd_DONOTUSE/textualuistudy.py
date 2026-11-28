@@ -5,11 +5,15 @@ import json
 from typing import ClassVar
 
 import requests
+from rich.panel import Panel
+from rich.pretty import Pretty
+from rich.table import Table
 from textual import on
 from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
-from textual.containers import Horizontal, Vertical
-from textual.widgets import Footer, Header, Input, SelectionList
+from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.reactive import reactive
+from textual.widgets import Footer, Header, Input, SelectionList, Static
 
 FormValue = str | int | float| bool
 FormRecord = dict[str, FormValue]
@@ -21,9 +25,11 @@ class Version01ListApp(App[None]):
     SUB_TITLE = "Displaying a list[dict] with SelectionList"
     CSS_PATH = "stage1_list.tcss"
     BINDINGS: ClassVar[list[BindingType]] = [
+        Binding("crtl+f", "focus_filter", "Filter"),
         Binding("q", "quit", "Quit"),
     ]
 
+    current_index: reactive[int| None] = reactive(0, init=False )
     
     def __init__(self, initial_records: list[FormRecord]) -> None:
         if not initial_records:
@@ -41,6 +47,14 @@ class Version01ListApp(App[None]):
         return summary
 
 
+    def _format_value(self, value:FormValue) -> str:
+        if isinstance(value, bool):
+            return "[bold green]True[/]" if value else "[bold red] False[/]"
+        if isinstance(value,(int,float)):
+            return f"[cyan]{value}[/]"
+        return str (value)
+
+
     def compose(self) -> ComposeResult:
         yield Header()
         with Horizontal(id="filter-bar"):
@@ -50,14 +64,19 @@ class Version01ListApp(App[None]):
             )
 
 
-        with Vertical(id="workspace"):
-            items = [
-                (self._record_label(i, rec), i, False)
-                for i, rec in enumerate(self._records)
-            ]
-            selection_list = SelectionList(*items, id="record-list")
-            selection_list.border_title = f"Items ({len(self._records)})"
-            yield selection_list
+        with Horizontal(id="workspace"):
+            with Vertical(id="list-pane"):
+                labels = [
+                    (self._record_label(i, rec), i, False)
+                    for i, rec in enumerate(self._records)
+                ]
+                option_list = SelectionList(*labels, id="record-list")
+                option_list.border_title = f"Items ({len(self._records)})"
+                yield option_list
+
+            with VerticalScroll(id="detail-pane"):
+                yield Static(id="detail-card")
+                yield Static(id="raw-preview")
 
         yield Footer()
 
@@ -66,10 +85,54 @@ class Version01ListApp(App[None]):
         selection_list = self.query_one("#record-list", SelectionList)
         selection_list.highlighted = 0
         self.query_one("#filter-input", Input).focus()
+        self._render_details()
 
 
     def selected_records(self) -> list[FormRecord]:
         return[self.records[i] for i in sorted (self._selected_indices)]
+
+
+    def _render_details (self) ->None:
+        detail_card = self.query_one("#detail-card", Static)
+        raw_preview = self.query_one("#raw-preview", Static)
+
+        if self.current_index is None:
+            detail_card.update(
+                Panel(
+                    "[italic dim] No items match the current filter.[/]",
+                    title= "Item Details",
+                    border_style= "yellow",
+                )
+            )
+            raw_preview.update("")
+            return
+
+        idx = self.current_index
+        record = self._records[idx]
+
+        grid = Table.grid(expand=True, padding=(0,2))
+        grid.add_column("Field", style="bold")
+        grid.add_column("Value")
+        grid.add_column("Type", justify="right", style="dim")
+
+        for key, value in record.items():
+            label = key.replace("_", "").title()
+            grid.add_row(label, self._format_value(value), type(value).__name__)
+
+        detail_card.update(
+            Panel(
+                grid,
+                title=f"Mod Details",
+                border_style="cyan"
+            )
+        )
+        raw_preview.update(
+            Panel(
+                Pretty(record),
+                title="Testing",
+                border_style="bright_blue"
+            )
+        )
 
 
     def _apply_filter(self, query: str) -> None:
@@ -171,6 +234,13 @@ class Version01ListApp(App[None]):
     # Action methods follow Textual's `action_<name>()` naming convention and
     # are triggered automatically by matching entries in `BINDINGS` (here
     # `Binding("ctrl+f", "focus_filter", "Filter")`) or via the Command Palette.
+    
+    def handle_record_highlighted(self, event:SelectionList.SelectionHighlighted) ->None:
+        if 0 <= event.option_index < len(self._filtered_indices):
+            target_idx = self._filtered_indices[event.option_index]
+            if target_idx != self.current_index:
+                self.current_index = target_idx
+
     def action_focus_filter(self) -> None:
         """Focus the top filter input (bound to ``Ctrl+F``)."""
         # Move keyboard focus back to `#filter-input` from anywhere in the app.
