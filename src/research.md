@@ -19,6 +19,9 @@ Coding with Russ's guide to drag and drop in pygame:
 Tech with Tim's guide to JSON:
 - https://www.youtube.com/watch?v=-51jxlQaxyA
 
+realpython's guide to Textual:
+- https://www.youtube.com/watch?v=dpJrM2_NOT8&t=328s
+
 How to use requests in Python:
 - https://requests.readthedocs.io/en/latest/
 
@@ -28,6 +31,9 @@ Pygame library:
 - Image rules: https://www.pygame.org/docs/ref/image.html
 - Startup and quit: https://www.pygame.org/docs/ref/pygame.html
 - Font rules: https://www.pygame.org/docs/ref/font.html
+
+Textual library:
+- https://textual.textualize.io/
 
 <br>
 

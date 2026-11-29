@@ -13,7 +13,16 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.reactive import reactive
-from textual.widgets import Footer, Header, Input, SelectionList, Static
+from textual.widgets import (
+    Button,
+    Footer,
+    Header,
+    Input,
+    Label,
+    SelectionList,
+    Static,
+    Switch,
+)
 
 FormValue = str | int | float| bool
 FormRecord = dict[str, FormValue]
@@ -26,6 +35,10 @@ class Version01ListApp(App[None]):
     CSS_PATH = "stage1_list.tcss"
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("crtl+f", "focus_filter", "Filter"),
+        Binding("pageup", "prev_record", "Prev"),
+        Binding("pagedown", "next_record", "Next"),
+        Binding("ctrl+s", "save", "Save"),
+        Binding("ctrl+r", "reset", "Reset"),
         Binding("q", "quit", "Quit"),
     ]
 
@@ -40,7 +53,9 @@ class Version01ListApp(App[None]):
         self._filtered_indices:list[int] = list(range(len(self._records)))
         self._selected_indices: set[int]= set()
 
-
+    @property
+    def records(self) -> list[FormRecord]:
+        return[dict(rec)for rec in self._records]
     # Indexes and lists out the items.
     def _record_label(self, index: int, record: FormRecord) -> str:
         summary = record.get("name")
@@ -67,6 +82,7 @@ class Version01ListApp(App[None]):
         with Horizontal(id="workspace"):
             with Vertical(id="list-pane"):
                 labels = [
+                    #Note for the JSON listing, this tuple works!!!
                     (self._record_label(i, rec), i, False)
                     for i, rec in enumerate(self._records)
                 ]
@@ -77,6 +93,9 @@ class Version01ListApp(App[None]):
             with VerticalScroll(id="detail-pane"):
                 yield Static(id="detail-card")
                 yield Static(id="raw-preview")
+                yield Button("← Prev", id="prev-btn")
+                yield Label("", id="record-status")
+                yield Button("Next →", id="next-btn")
 
         yield Footer()
 
@@ -85,8 +104,20 @@ class Version01ListApp(App[None]):
         selection_list = self.query_one("#record-list", SelectionList)
         selection_list.highlighted = 0
         self.query_one("#filter-input", Input).focus()
+        self._update_nav_controls
         self._render_details()
+    
+    async def watch_current_index(self, index: int | None) -> None:
 
+        fields = self.query_one("#fields", VerticalScroll)
+        await fields.remove_children()
+
+        if index is None:
+            await fields.mount(
+                Label("No items match the current filter.", id="empty-state")
+            )
+        else:
+            await fields.mount()
 
     def selected_records(self) -> list[FormRecord]:
         return[self.records[i] for i in sorted (self._selected_indices)]
