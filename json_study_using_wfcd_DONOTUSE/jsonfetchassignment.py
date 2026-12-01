@@ -36,7 +36,48 @@ def find_match_mods(mod_search, mods_list):
     return mod_names
 
 
+# TODO: Use example code to build a search engine that parses mods and a specific mode that extracts info.
+def extract_mod_info ():
+target_mod = next((m for m in mods_list if m.get("name", "").lower() == mod_name.lower()), None)
+        
+if not target_mod:
+    print(f"Mod '{mod_name}' not found.")
+    return None
 
+general_information = {
+    "name": target_mod.get("name"),
+    "type": target_mod.get("type"),
+    "rarity": target_mod.get("rarity"),
+    "polarity": target_mod.get("polarity"),
+    "base_drain": target_mod.get("baseDrain"),
+    "max_rank": target_mod.get("fusionLimit"),
+    "tradable": target_mod.get("tradable"),
+    "description": target_mod.get("description"),
+    "introduced": target_mod.get("introduced"),
+    "drops": target_mod.get("drops", [])
+}
+raw_level_stats = target_mod.get("levelStats", [])
+structured_stats = []
+
+for rank_idx, entry in enumerate(raw_level_stats):
+    stat_text = entry.get("stats", [""])[0]
+
+    strength_match = re.search(r"(\d+%)", stat_text)
+    duration_match = re.search(r"(\d+s)", stat_text)
+    
+    structured_stats.append({
+        "rank": rank_idx,
+        "ability_strength": strength_match.group(1) if strength_match else None,
+        "duration": duration_match.group(1) if duration_match else None,
+        "raw_text": stat_text
+    })
+    complete_payload = {
+    "mod_name": target_mod.get("name"),
+    "general_information": general_information,
+    "stats_table": structured_stats
+}
+
+return complete_payload
 
     
 def main():

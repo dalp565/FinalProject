@@ -28,7 +28,12 @@ FormValue = str | int | float| bool
 FormRecord = dict[str, FormValue]
 # Future params to ignore: "archwing", ""
 
-
+# So a couple days after instructed study I have realized I forgot to include comments here.
+#I am that dumb.
+#This is me clarifying some code.
+# This is the class that holds the textual TUI.
+#For the final probably best to focus on display data ONLY.
+#For the future GUI def use the any provided button code here.
 class Version01ListApp(App[None]):
     TITLE = "Stage 2: Add a filter"
     SUB_TITLE = "Displaying a list[dict] with SelectionList"
@@ -43,7 +48,8 @@ class Version01ListApp(App[None]):
     ]
 
     current_index: reactive[int| None] = reactive(0, init=False )
-    
+    # inits the code here
+    #note the list setup below and how it ranges the list.
     def __init__(self, initial_records: list[FormRecord]) -> None:
         if not initial_records:
             raise ValueError("initial_records must contain at least one dictionary.")
@@ -54,6 +60,7 @@ class Version01ListApp(App[None]):
         self._selected_indices: set[int]= set()
 
     @property
+    # make list, use list, love the list, in list we trust
     def records(self) -> list[FormRecord]:
         return[dict(rec)for rec in self._records]
     # Indexes and lists out the items.
@@ -61,7 +68,7 @@ class Version01ListApp(App[None]):
         summary = record.get("name")
         return summary
 
-
+    # formatting the list and adding color values to certain aspects
     def _format_value(self, value:FormValue) -> str:
         if isinstance(value, bool):
             return "[bold green]True[/]" if value else "[bold red] False[/]"
@@ -70,6 +77,7 @@ class Version01ListApp(App[None]):
         return str (value)
 
 
+    #MAKE THE THINGTM aka this is textual calling the tcss file for formatting.
     def compose(self) -> ComposeResult:
         yield Header()
         with Horizontal(id="filter-bar"):
@@ -104,9 +112,11 @@ class Version01ListApp(App[None]):
         selection_list = self.query_one("#record-list", SelectionList)
         selection_list.highlighted = 0
         self.query_one("#filter-input", Input).focus()
-        self._update_nav_controls
+        # self._update_nav_controls
         self._render_details()
-    
+
+    #I wanted to test window setups here, I think I may need a tuple to get this to work?
+    #trying to figure out how to write it
     async def watch_current_index(self, index: int | None) -> None:
 
         fields = self.query_one("#fields", VerticalScroll)
@@ -119,10 +129,11 @@ class Version01ListApp(App[None]):
         else:
             await fields.mount()
 
+    #Here's the selection function that triggers a selection event
     def selected_records(self) -> list[FormRecord]:
         return[self.records[i] for i in sorted (self._selected_indices)]
 
-
+    #This lil guy displays the details of the selected item in a render event.
     def _render_details (self) ->None:
         detail_card = self.query_one("#detail-card", Static)
         raw_preview = self.query_one("#raw-preview", Static)
@@ -166,6 +177,10 @@ class Version01ListApp(App[None]):
         )
 
 
+    #THE PROBLEM CHILD.
+    #Getting this filter function to work and learning how to was HARD.
+    # Not that the filter MUST be set to the searchable ranges(need to figure out a function to
+    #add more searchable categories).
     def _apply_filter(self, query: str) -> None:
         """Filter ``#record-list`` to records whose values contain ``query``.
 
@@ -290,6 +305,7 @@ def get_all_mods(source_url):
         response.raise_for_status()
         # Convert the JSON response into a Python dictionary.
         post = response.json()
+        #just in case here's some errors if stuff goes down.
     except requests.RequestException as error:
         print(f"Could not retrieve the post: {error}")
         raise SystemExit(1) from error
