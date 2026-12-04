@@ -1,8 +1,10 @@
-import json
-import time
+#import json
+from __future__ import annotations
 
-import pygame
+from typing import ClassVar
 
+import requests
+import textual
 
 #Important goals:
 #TODO: Build the JSON reader and import the community made API.
@@ -29,33 +31,24 @@ RULES:
 6. Remember to have fun.
 """
 
-#this is for testing right now
-#Darkblue to be easier on the eyes
-BGCOLOR = DARKBLUE = (20, 36, 61)
-WINWIDTH = 600
-WINHEIGHT = 800
+FormValue = str | int | float | bool
+FormRecord = dict[str, FormValue]
+API_MOD_URL = "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json/Mods.json"
+HEADERS = {"User-Agent":"WFCD-MOD-LIBRARY"}
 
 
-def main():
-    pygame.init()
-    pygame.display.set_caption("BuildBox.py")
-    clock = pygame.time.Clock()
-    dt = 0
-    resolution = (WINHEIGHT,WINWIDTH)
-    screen = pygame.display.set_mode(resolution)
-    running = True
-    focused = True
-    #inputrect
-    while running:
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT or event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                running = False
-        background = BGCOLOR
-        screen.fill(background)
-        pygame.display.flip()
-        dt = clock.tick(12)
-    pygame.quit()
-
+def find_and_get_all_mods(source_url):
+    try:
+        response = requests.get(API_MOD_URL, headers=HEADERS, timeout= 10)
+        response.raise_for_status()
+        post = response.json()
+    except requests.RequestException as error:
+        print(f"Could not retrieve the post:{error}")
+        raise SystemExit(1) from error
+    except Value as error:
+        print(f"The API did not return valid JSON: {error}")
+        raise SystemExit(1) from error
+    return (post)
 
 if __name__ == "__main__":
     main()
