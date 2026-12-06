@@ -386,4 +386,5 @@ def find_and_get_all_mods(source_url):
     return (post)
 
 if __name__ == "__main__":
-    main()
+    mod_list = find_and_get_all_mods(API_MOD_URL)
+    WF_Modding_Project_SearchApp(mod_list).run()
