@@ -280,7 +280,7 @@ class WF_Modding_Project_SearchApp(App[None]):
         return[self.records[i] for i in sorted (self._selected_indices)]
 
     #This lil guy displays the details of the selected item in a render event.
-    def _render_details (self, record_idx: int) ->None:
+    def _render_details (self, record_idx: int | None) ->None:
         detail_card = self.query_one("#detail-pane", Vertical)
         raw_preview = self.query_one("#raw-preview", Static)
 
@@ -410,7 +410,7 @@ class WF_Modding_Project_SearchApp(App[None]):
 
             # 1. Numeric stats affected by this mod across each of its ranks.
             for stat_label, meta in by_stat.items():
-                stat_cell = Text(stat_label, style=_style_for_tags(meta["tags"]))
+                stat_cell = Text(stat_label, style=_style_my_tags(meta["tags"]))
                 if meta["lower_is_better"]:
                     stat_cell.append(" ↓", style="dim")
 
@@ -424,7 +424,7 @@ class WF_Modding_Project_SearchApp(App[None]):
                     if val is None:
                         changes_cell.append("—", style="dim")
                     else:
-                        formatted = _format_stat_value(val, meta["unit"])
+                        formatted = _format_status_values(val, meta["unit"])
                         val_style = (
                             "yellow" if val < 0 and not meta["lower_is_better"] else ""
                         )
@@ -434,7 +434,7 @@ class WF_Modding_Project_SearchApp(App[None]):
 
             # 2. Descriptive or multi-scaling effects (e.g., augment mods).
             for effect in effects:
-                effect_style = _style_for_tags(effect["tags"])
+                effect_style = _style_my_tags(effect["tags"])
                 stat_cell = Text(
                     effect["condition"] or "Effect",
                     style=effect_style or "italic",
@@ -479,6 +479,107 @@ class WF_Modding_Project_SearchApp(App[None]):
 
         return table
 
+    def build_stats_view(self, parsed_stats: dict[str, Any]) -> RenderableType:
+        # This function is going to build a viewable stat for the terminal.
+        by_stat: dict[str, dict[str,Any]] = parsed_stats["by stat"]
+        effects: list[dict[str, Any]] = parsed_stats["effects"]
+        max_rank: int = parsed_stats["max_rank"]
+
+        if not by_stat and not effects:
+            return Text("No rank stats available.", style="dim")
+
+        sections: list[RenderableType] = []
+
+        # 1. Numeric stats table: ranks as rows so 10-rank mods stay narrow and readable.
+        if by_stat:
+            sections.append(Rule("Stats by Rank", style="dim"))
+            table = Table(
+                show_header=True, header_style="bold", box=None, pad_edge=False
+            )
+            table.add_column("Rank", style="bold dim", justify="right")
+
+            stat_items = list(by_stat.items())
+            # Dynamic stat columns
+            for stat_label, meta in stat_items:
+                header = Text(stat_label, style=_style_my_tags(meta["tags"]))
+                if meta["lower_is_better"]:
+                    header.append(" ↓", style="dim")
+                table.add_column(header, justify="left")
+
+            # Dynamic rows per rank
+            for rank in range(max_rank + 1):
+                row_cells: list[str] = [f"R{rank}"]
+                for _, meta in stat_items:
+                    val = meta["values"].get(rank)
+                    row_cells.append(
+                        _format_status_values(val, meta["unit"])
+                        if val is not None
+                        else "—"
+                    )
+                table.add_row(*row_cells)
+
+            # Return a list of Rich types using unpacking
+            sections.append(table)
+
+        # 2. Descriptive / augment / multi-scaling effects grouped across ranks.
+        if effects:
+            if sections:
+                sections.append("")
+            sections.append(Rule("Effects", style="dim"))
+
+            # Dynamic effects list
+            for idx, effect in enumerate(effects):
+                if idx > 0:
+                    sections.append("")
+
+                style = _style_my_tags(effect["tags"])
+                # Display the highest-rank phrasing as the headline description.
+                latest_rank = max(effect["by_rank"])
+                desc_text = Text()
+                if effect["condition"]:
+                    desc_text.append(f"{effect['condition']}: ", style="bold")
+                desc_text.append(effect["by_rank"][latest_rank], style=style)
+                if effect["lower_is_better"]:
+                    desc_text.append(" (lower is better)", style="dim")
+                sections.append(desc_text)
+
+                # If embedded values change across ranks, show a compact rank table.
+                rank_values: dict[int, list[str]] = effect["rank_values"]
+                if rank_values:
+                    ef_table = Table(
+                        show_header=True,
+                        header_style="bold dim",
+                        box=None,
+                        pad_edge=False,
+                    )
+                    ef_table.add_column("Rank", style="bold dim", justify="right")
+                    ef_table.add_column("Scaling")
+                    for rank, tokens in rank_values.items():
+                        ef_table.add_row(f"R{rank}", ", ".join(tokens))
+                    sections.append(ef_table)
+
+        return Group(*sections)
+
+    #Now we add the display formatting:
+    def show_general_info(self, warframe_mod: dict[str, Any]) -> Table:
+        #Note that it compacts the rows in the padding and separates the label and
+        #columns with outer ages and use a table.
+        grid = Table.grid(padding=(0,1))
+        grid.add_column(style="bold dim")
+        grid.add_column()
+
+        fields = [
+            ("Name", warframe_mod.get("name")),
+            ("Rarity", warframe_mod.get("rarity")),
+            ("Type", warframe_mod.get("type")),
+            ("Polarity", warframe_mod.get("polarity")),
+            ("Description", warframe_mod.get("description")),
+            ("Compatiblity Type", warframe_mod.get("compatName")),
+        ]
+        for label, value in fields:
+            if value is not None:
+                grid.add_row(f"{label}:", str(value))
+        return grid
 
     #THE PROBLEM CHILD.
     #Getting this filter function to work and learning how to was HARD.
@@ -527,6 +628,9 @@ class WF_Modding_Project_SearchApp(App[None]):
         # 5. Reset the highlight to the first visible match (when any exist).
         if self._filtered_indices:
             selection_list.highlighted = 0
+            self._render_details(self._filtered_indices)
+        else:
+            self._render_details(None)
 
     @on(SelectionList.SelectionToggled, "#record-list")
     def handle_selection_toggle(
@@ -548,17 +652,7 @@ class WF_Modding_Project_SearchApp(App[None]):
         event.selection_list.border_title = (
             f"Items ({count_text}) - {selection_count} selected"
         )
-    # -------------------------------------------------------------------------
-    # Event Handlers (`@on` decorator)
-    # -------------------------------------------------------------------------
-    # Textual widgets communicate by posting Message objects (events) that
-    # bubble up the DOM tree to the App. `@on(MessageClass, "css-selector")`
-    # binds a method to a specific message from matching widgets—cleaner than
-    # the `on_input_changed` naming convention because you can pick any method
-    # name and scope it to `#filter-input` so future Inputs won't trigger it.
-    #
-    # `Input.Changed` fires on every keystroke, passing the new text in
-    # `event.value`.
+
     @on(Input.Changed, "#filter-input")
     def handle_filter_changed(self, event: Input.Changed) -> None:
         """Re-filter the list immediately on every keystroke.
@@ -570,14 +664,10 @@ class WF_Modding_Project_SearchApp(App[None]):
         # Pass the latest text from the Input widget into our filter helper.
         self._apply_filter(event.value)
 
-    # `Input.Submitted` fires when the user presses Enter inside `#filter-input`.
-    # Notice that the `event` parameter is optional with `@on`: when a handler
-    # doesn't need data from the message, you can omit `event` completely.
     @on(Input.Submitted, "#filter-input")
     def handle_filter_submitted(self) -> None:
         """Move focus into ``#record-list`` when Enter is pressed in the filter."""
-        # Hand keyboard focus to the SelectionList so Up/Down arrows immediately
-        # navigate the filtered results without pressing Tab first.
+
         self.query_one("#record-list", SelectionList).focus()
 
     # Action methods follow Textual's `action_<name>()` naming convention and
@@ -594,6 +684,10 @@ class WF_Modding_Project_SearchApp(App[None]):
         """Focus the top filter input (bound to ``Ctrl+F``)."""
         # Move keyboard focus back to `#filter-input` from anywhere in the app.
         self.query_one("#filter-input", Input).focus()
+
+
+MODS_CACHE_PATH = Path(__file__).resolve().parent / "Mods.json"
+
 
 # This gets all the mods from the Communtiy made API.
 def find_and_get_all_mods(source_url):
