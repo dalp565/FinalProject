@@ -315,6 +315,170 @@ class WF_Modding_Project_SearchApp(App[None]):
         )
         detail_view.scroll_home(animate=False)
 
+    def _update_selected_view(self) ->None:
+        selected_view = self.query_one("#selected-view", VerticalScroll)
+        selected_mods = self.selected_records
+
+        if not selected_mods:
+            selected_view.display =False
+            return
+
+        selected_view.border_title = f"Selected Mods({len(selected_mods)})"
+        self.query_one("#selected-content", Static).update(
+            self.build_selected_mods_view(selected_mods)
+        )
+        selected_view.display = True
+    # No time to teach this logic but this parses the mods to display them.
+    def build_selected_mods_view(
+            self, selected_mods: list[FormRecord]
+    ) -> RenderableType:
+        #We're going to use Rich to build a summarizeable list of checked mods
+        if not selected_mods:
+            return Text.assemble(("Selected Mods: ", "bold"), ("None", "dim"))
+        parsed_mods = [(mod, parse_level_stats(mod.get("levelStats"))) for mod in selected_mods
+        ]
+        selected_names = [str(mod.get("name") or "Unnamed") for mod, _ in parsed_mods]
+        selected_line = Text.assemble(
+            ("Selected Mods: ", "bold"),
+            (",".join(selected_names), "cyan"),
+        )
+        stat_counts: dict[str, int] = {}
+        for _, parsed in parsed_mods:
+            for stat_name in parsed["stat_names"]:
+                stat_counts[stat_name] = stat_counts.get(stat_name, 0) + 1
+
+        if stat_counts:
+            formatted_stats = [
+                f"{stat} (x{count})" if count > 1 else stat
+                for stat, count in stat_counts.items()
+            ]
+            stats_line = Text.assemble(
+                ("Affected Stats: ", "bold"),
+                (", ".join(formatted_stats), "green"),
+            )
+        else:
+            stats_line = Text.assemble(
+                ("Affected Stats: ", "bold"),
+                ("None", "dim"),
+            )
+
+        table = self.build_mods_breakdown_table(parsed_mods, show_mod_column=True)
+
+        return Group(
+            selected_line,
+            stats_line,
+            "",
+            Rule("Selected Mods Breakdown", style="dim"),
+            table,
+        )
+
+    #This fucntion builds a breakdown table for each mod displayed.
+    def build_mods_breakdown_table(
+        self,
+        parsed_mods: list[tuple[FormRecord, dict[str, Any]]],
+        *,
+        show_mod_column: bool = True,
+    )-> Table:
+        table = Table(
+            show_header=True,
+            header_style="bold",
+            box=None,
+            pad_edge=False,
+            expand=True,
+        )
+        if show_mod_column:
+            table.add_column("Mod", style="bold cyan", no_wrap=True)
+        table.add_column("Ranks", style="dim", no_wrap=True)
+        table.add_column("Stat", no_wrap=False)
+        table.add_column("Stat Change by Rank", ratio=2)
+
+        # Dynamic stats per mod
+        for mod_idx, (mod, parsed) in enumerate(parsed_mods):
+            mod_name = str(mod.get("name") or "Unnamed")
+            has_ranks = bool(parsed["by_rank"])
+            max_rank: int = parsed["max_rank"]
+            ranks_label = (
+                f"R0–R{max_rank}"
+                if has_ranks and max_rank > 0
+                else ("R0" if has_ranks else "—")
+            )
+
+            by_stat: dict[str, dict[str, Any]] = parsed["by_stat"]
+            effects: list[dict[str, Any]] = parsed["effects"]
+
+            mod_rows: list[tuple[Text, Text]] = []
+
+            # 1. Numeric stats affected by this mod across each of its ranks.
+            for stat_label, meta in by_stat.items():
+                stat_cell = Text(stat_label, style=_style_for_tags(meta["tags"]))
+                if meta["lower_is_better"]:
+                    stat_cell.append(" ↓", style="dim")
+
+                changes_cell = Text()
+                # Output rank-by-rank, comma-separated
+                for rank in range(max_rank + 1):
+                    if rank > 0:
+                        changes_cell.append(", ", style="dim")
+                    changes_cell.append(f"R{rank}: ", style="dim")
+                    val = meta["values"].get(rank)
+                    if val is None:
+                        changes_cell.append("—", style="dim")
+                    else:
+                        formatted = _format_stat_value(val, meta["unit"])
+                        val_style = (
+                            "yellow" if val < 0 and not meta["lower_is_better"] else ""
+                        )
+                        changes_cell.append(formatted, style=val_style)
+
+                mod_rows.append((stat_cell, changes_cell))
+
+            # 2. Descriptive or multi-scaling effects (e.g., augment mods).
+            for effect in effects:
+                effect_style = _style_for_tags(effect["tags"])
+                stat_cell = Text(
+                    effect["condition"] or "Effect",
+                    style=effect_style or "italic",
+                )
+                rank_values: dict[int, list[str]] = effect["rank_values"]
+                changes_cell = Text()
+                if rank_values:
+                    for pos, (rank, tokens) in enumerate(rank_values.items()):
+                        if pos > 0:
+                            changes_cell.append(", ", style="dim")
+                        changes_cell.append(f"R{rank}: ", style="dim")
+                        changes_cell.append(" / ".join(tokens), style=effect_style)
+                else:
+                    latest_rank = max(effect["by_rank"])
+                    changes_cell.append(
+                        effect["by_rank"][latest_rank], style=effect_style
+                    )
+                mod_rows.append((stat_cell, changes_cell))
+
+            # 3. Fallback row if the mod has no parsed stats or effects.
+            if not mod_rows:
+                mod_rows.append(
+                    (Text("—", style="dim"), Text("No rank stats", style="dim"))
+                )
+
+            is_last_mod = mod_idx == len(parsed_mods) - 1
+            for row_idx, (stat_cell, changes_cell) in enumerate(mod_rows):
+                row_values: list[str | Text] = []
+                if show_mod_column:
+                    row_values.append(mod_name if row_idx == 0 else "")
+                row_values.extend(
+                    [
+                        ranks_label if row_idx == 0 else "",
+                        stat_cell,
+                        changes_cell,
+                    ]
+                )
+                table.add_row(
+                    *row_values,
+                    end_section=(not is_last_mod and row_idx == len(mod_rows) - 1),
+                )
+
+        return table
+
 
     #THE PROBLEM CHILD.
     #Getting this filter function to work and learning how to was HARD.
