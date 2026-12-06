@@ -28,6 +28,7 @@ from textual.widgets import (
     Input,
     Label,
     RichLog,
+    Select,
     SelectionList,
     Static,
     Switch,
@@ -37,7 +38,7 @@ from textual.widgets import (
 #TODO: Add a build description and commentary section. So the builds have notes one what they're able to do/are doing.
 # For examples see the overframe builds and how users have set up their publicly available builds.
 #TODO: Save builds feature.
-#TODO: Custom icons for each warframe/companion.
+#TODO: Custom icons for each warframe/companion. (Dream goal we are not making it to that.)
 #TODO: Add music player.
 #TODO: Use a GUI module to make the window re-sizeable.
 #TODO: Create logic around modding/arcane restrictions (i.e. warframe mods go to warframes only, warframes must have an orokin reactor
@@ -98,6 +99,7 @@ TAG_STYLES: dict[str, str] = {
     "DT_PUNCTURE_COLOR": "khaki1",
     "DT_SENTIENT": "bright_cyan",
     "DT_RADIANT_COLOR": "bright_yellow",
+    # FUTURE MODS GO HERE
 }
 
 # Unifies data types, saves on conversion/code length. It also makes it
@@ -133,31 +135,49 @@ class WF_Modding_Project_SearchApp(App[None]):
         self._filtered_indices:list[int] = list(range(len(self._records)))
         self._selected_indices: set[int] = set()
 
-    @property
-
     # Compose helps to build the TUI in the terminal and how it should look/be formatted.
     # This uses Textual's built in TUI formatting.
     # TCSS Documentation: https://textual.textualize.io/css_types/
     def compose(self) -> ComposeResult:
         yield Header()
-        with Horizontal(id = "filter-bar"):
+        with Horizontal(id= "filter-bar"):
             yield Input(
-                placeholder = "Type what you would like to find today Operator!",
-                id = "filter-input"
+                placeholder= "Type what you would like to find today Operator!",
+                id= "filter-input"
+            )
+            # NOW WE FILTER THE MODS....but by weapon type :)
+            # This draws a drop down menu that adds type filters to the terminal
+            yield Select(
+                self._fields_options("type", "All Types"),
+                value="ALL",
+                allow_blank=False,
+                id="type-filter",
+                classes="filter-select",
             )
 
         with Horizontal(id = "workspace"):
-            with Vertical(id = "list-pane"):
-                labels = [
+            #BEHOLD A TUPLE THAT GETS EVERYTHING OUT
+            items = [
                     (self._record_label(1,rec), i, False)
                     for i, rec in enumerate(self._records)
-                ]
-                option_list = SelectionList(*labels, id = "record-list")
-                option_list.border_title = f"Mods({len(self.records)})"
+                    ]
+            # This should create the selected mods window
+            with Vertical(id = "list-pane"):
+                option_list = SelectionList(*items, id = "record-list")
+                option_list.border_title = f"Mods({len(self._records)}) - 0 selected"
                 yield option_list
-            with VerticalScroll(id="detail-pane"):
-                yield Static(id="detail-card")
-                yield Static(id="raw-preview")
+            
+            # This creates the mod details window:
+            with Vertical(id="detail-pane"):
+                selected_view = VerticalScroll(id="selected-view")
+                selected_view.border_title = "Selected Mods"
+                with selected_view:
+                    yield Static(id= "selected-content")
+
+                detail_view = VerticalScroll(id="detail-view")
+                detail_view.border_title = "Details"
+                with detail_view:
+                    yield Static(id="detail-json")
 
         # Here's the debug window!! This will hopefully help find the updating problem.        
         # Scrollable debug message bar at the bottom (right above Footer).
@@ -167,7 +187,7 @@ class WF_Modding_Project_SearchApp(App[None]):
         debug_log.display = False
         yield debug_log
 
-        yield Footer
+        yield Footer()
 
     # make list, use list, love the list, in list we trust
     def records(self) -> list[FormRecord]:
@@ -192,6 +212,40 @@ class WF_Modding_Project_SearchApp(App[None]):
         # self._update_nav_controls
         self._render_details()
 
+    # Much like the painters of old we're copying the greats here.
+    # This function is goint to take the tuple and grab a field and use it for our filter.
+    def _fields_options(self, field: str, all_label: str) -> list[tuple[str,str]]:
+        unique_values: set[str] = set()
+        for rec in self._records:
+            raw = rec.get(field)
+            if raw is None:
+                continue
+            text = str(raw).strip()
+            if text:
+                unique_values.add(text)
+
+        values = sorted(unique_values)
+
+        options: list[tuple[str,str]] = [(all_label,"ALL")]
+        for value in values:
+            options.append((value,value))
+        return options
+
+    def debug(self, message: object) -> None:
+        #For I am dumb purposes behold the debugger.
+        log = self.query_one("#debug-log", RichLog)
+        ts = datetime.now().strftime("%H:%M:%S")
+        if isinstance(message, str):
+            log.write(f"[dim]{ts}[/] {message}")
+        else:
+            log.write(f"[dim]{ts}[/] {message!r}")    
+
+    # Here we toggle the debugger
+    def action_toggle_debug(self) -> None:
+        """Show or hide the bottom debug bar (bound to ``Ctrl+D``)."""
+        log = self.query_one("#debug-log", RichLog)
+        log.display = not log.display
+
     #Filter event tracker.
     async def watch_current_index(self, index: int | None) -> None:
 
@@ -206,6 +260,7 @@ class WF_Modding_Project_SearchApp(App[None]):
             await fields.mount()
 
     #Selection function that triggers a selection event
+    @property
     def selected_records(self) -> list[FormRecord]:
         return[self.records[i] for i in sorted (self._selected_indices)]
 
