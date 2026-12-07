@@ -223,7 +223,9 @@ class WF_Modding_Project_SearchApp(App[None]):
         selection_list.highlighted = 0
         self.query_one("#filter-input", Input).focus()
         # self._update_nav_controls
-        self._render_details()
+        self._render_details(
+            self._filtered_indices[0]  if self._filtered_indices else None
+        )
 
     # Much like the painters of old we're copying the greats here.
     # This function is goint to take the tuple and grab a field and use it for our filter.
@@ -285,17 +287,10 @@ class WF_Modding_Project_SearchApp(App[None]):
         raw_preview = self.query_one("#raw-preview", Static)
 
         if record_idx is None:
-            detail_view.update(
-                Panel(
-                    "[italic dim] No items match the current filter.[/]",
-                    title= "Details",
-                    border_style= "yellow",
-                )
-            )
-            raw_preview.update("")
+            detail_view.border_title = "Details"
+            raw_preview.update("[italic dim]No items match the current filter.[/]")
             return
-
-        idx = self.current_index
+ 
         record = self._records[record_idx]
         name = record.get("name") or f"Record {record_idx+1}"
         detail_view.border_title= f"Mod Details - {name}"
@@ -305,7 +300,7 @@ class WF_Modding_Project_SearchApp(App[None]):
             [(record, parsed_stats)], show_mod_column=False
         )
 
-        detail_json.update(
+        raw_preview.update(
             Group(
                 general_info,
                 "",
@@ -586,23 +581,28 @@ class WF_Modding_Project_SearchApp(App[None]):
     # Not that the filter MUST be set to the searchable ranges(need to figure out a function to
     #add more searchable categories).
     def _apply_filter(self, query: str) -> None:
-        """Filter ``#record-list`` to records whose values contain ``query``.
-
-        Args:
-            query: Case-insensitive search text from ``#filter-input``. An
-                empty or whitespace-only string shows all records.
-        """
         # 1. Normalize the search text for case-insensitive substring matching.
+        #Aka code plays the matching game.
         filter_text = query.strip().lower()
         # 2. Collect real indexes from `self._records` whose values match
         #    (or keep every index when the filter box is empty).
+        #Uses the tuple to do that.
+        #Code fix: Filter crash in _filtered indices, created a connection to Select
+        #widget and case sensitivty detection logic.
+        selected_type = self.query_one("#type-filter", Select).value
         self._filtered_indices = [
             i
             for i, rec in enumerate(self._records)
             if not filter_text or filter_text in str(rec.get("name") or "").lower()
+            and (
+                selected_type == "ALL"
+                or str(rec.get("type") or "").strip() == selected_type
+            )
         ]
 
         # 3. Query `#record-list` and replace its displayed rows in place.
+        # Will then get the items record list pulls up.
+        #Changed _filtered_indices to _selected_indices to stop mass selection bug.
         selection_list = self.query_one("#record-list", SelectionList)
         selection_list.clear_options()
         selection_list.add_options(
@@ -610,14 +610,14 @@ class WF_Modding_Project_SearchApp(App[None]):
                 (
                     self._record_label(i, self._records[i]),
                     i,
-                    i in self._filtered_indices,
+                    i in self._selected_indices,
                 )
                 for i in self._filtered_indices
             ]
         )
 
         # 4. Update the border title to show "Items (shown/total)" while
-        #    filtered, or "Items (total)" when the search box is cleared.
+        #   filtered, or "Items (total)" when the search box is cleared.
         total = len(self._records)
         shown = len(self._filtered_indices)
         selected_count = len(self._selected_indices)
@@ -626,9 +626,10 @@ class WF_Modding_Project_SearchApp(App[None]):
             f"Items ({count_text})-{selected_count}selected"
         )
         # 5. Reset the highlight to the first visible match (when any exist).
+        # Added [0] so line only references the first item. (bug)
         if self._filtered_indices:
             selection_list.highlighted = 0
-            self._render_details(self._filtered_indices)
+            self._render_details(self._filtered_indices[0])
         else:
             self._render_details(None)
 
@@ -653,8 +654,12 @@ class WF_Modding_Project_SearchApp(App[None]):
             f"Items ({count_text}) - {selection_count} selected"
         )
 
+    # With two different events this code has been changed to be a generic check.
+    #This is a double event handler, and the hardest thing to write. 
+    #Bug fix: added another @on event to catch both events made by user.
     @on(Input.Changed, "#filter-input")
-    def handle_filter_changed(self, event: Input.Changed) -> None:
+    @on(Select.Changed,"#record-list")
+    def handle_filter_changed(self) -> None:
         """Re-filter the list immediately on every keystroke.
 
         Args:
@@ -662,7 +667,7 @@ class WF_Modding_Project_SearchApp(App[None]):
                 text in ``event.value``.
         """
         # Pass the latest text from the Input widget into our filter helper.
-        self._apply_filter(event.value)
+        self._apply_filter()
 
     @on(Input.Submitted, "#filter-input")
     def handle_filter_submitted(self) -> None:
@@ -673,6 +678,7 @@ class WF_Modding_Project_SearchApp(App[None]):
     # Action methods follow Textual's `action_<name>()` naming convention and
     # are triggered automatically by matching entries in `BINDINGS` (here
     # `Binding("ctrl+f", "focus_filter", "Filter")`) or via the Command Palette.
+
     
     def handle_record_highlighted(self, event:SelectionList.SelectionHighlighted) ->None:
         if 0 <= event.option_index < len(self._filtered_indices):
