@@ -278,7 +278,7 @@ class WF_Modding_Project_SearchApp(App[None]):
     #Selection function that triggers a selection event
     @property
     def selected_records(self) -> list[FormRecord]:
-        return[self.records[i] for i in sorted (self._selected_indices)]
+        return[self._records[i] for i in sorted (self._selected_indices)]
 
     #This lil guy displays the details of the selected item in a render event.
     def _render_details (self, record_idx: int | None) ->None:
@@ -310,6 +310,7 @@ class WF_Modding_Project_SearchApp(App[None]):
         detail_view.scroll_home(animate=False)
 
     def _update_selected_view(self) ->None:
+        #Refreshes to show selected mods.
         selected_view = self.query_one("#selected-view", VerticalScroll)
         selected_mods = self.selected_records
 
