@@ -617,6 +617,7 @@ class WF_Modding_Project_SearchApp(App[None]):
                 for i in self._filtered_indices
             ]
         )
+        self.debug(f"Filtered to {len(self._filtered_indices)} records.")
 
         # 4. Update the border title to show "Items (shown/total)" while
         #   filtered, or "Items (total)" when the search box is cleared.
@@ -655,6 +656,9 @@ class WF_Modding_Project_SearchApp(App[None]):
         event.selection_list.border_title = (
             f"Mod(s) Available ({count_text}) - {selection_count} selected"
         )
+        state = "[green]selected[/]" if is_selected else "[yellow]deselected[/]"
+        name = self._records[record_idx].get("name") or f"Record {record_idx + 1}"
+        self.debug(f"Toggled [bold]{name}[/] to {state}")
 
     # With two different events this code has been changed to be a generic check.
     #This is a double event handler, and the hardest thing to write. 
