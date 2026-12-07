@@ -114,7 +114,7 @@ HEADERS = {"User-Agent":"WFCD-LIBRARY"}
 class WF_Modding_Project_SearchApp(App[None]):
     TITLE = "Modding Terminal"
     SUB_TITLE = "Displaying mod list"
-    TCSS_PATH = "wf_modding_project_list.tcss"
+    CSS_PATH = "wf_modding_project_list.tcss"
     #I'm adding a debug here because I need to fix the page update.
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("ctrl+d", "toggle_debug", "Debug"),
@@ -281,11 +281,11 @@ class WF_Modding_Project_SearchApp(App[None]):
 
     #This lil guy displays the details of the selected item in a render event.
     def _render_details (self, record_idx: int | None) ->None:
-        detail_card = self.query_one("#detail-pane", Vertical)
+        detail_view = self.query_one("#detail-pane", Vertical)
         raw_preview = self.query_one("#raw-preview", Static)
 
         if record_idx is None:
-            detail_card.update(
+            detail_view.update(
                 Panel(
                     "[italic dim] No items match the current filter.[/]",
                     title= "Details",

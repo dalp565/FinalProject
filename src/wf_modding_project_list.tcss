@@ -38,12 +38,23 @@ Screen {
     height: auto;           /* Fit tightly around the Panel when short */
     max-height: 14;         /* Scroll internally if the dict has many keys */
 }
+/* This is a hidden pane that only activates when a mod is selected! */
+/* Thus why display = none. */
+#selected-view {
+    display: none;
+    height: auto;            /* Grow to fit selected mods cleanly */
+    max-height: 45%;         /* Scroll internally when many mods are checked */
+    margin-bottom: 1;        /* Gap above `#detail-view` */
+    padding: 0 1;            /* Inner breathing room around the table */
+    border: round $primary;  /* Distinct border color from `#detail-view` */
+}
 
 /* Right pane (detail): displays and edits the currently selected item. */
 #detail-pane {
-    width: 2fr;             /* Take 2/3 of the workspace width */
+    height: 1fr;
+    width: 1fr;             /* Take 2/3 of the workspace width */
     border: round $primary; /* Rounded box border using theme primary */
-    padding: 1 2;           /* Inner breathing room inside the border */
+    padding: 0 1;           /* Inner breathing room inside the border */
 }
 
 /* NEW in Stage 4: top bar inside #detail-pane for Prev / status / Next. */
@@ -122,5 +133,5 @@ Input.-invalid {
     margin: 0 2 1 2;
     padding: 0 1;
     border: round $panel;
-    background: $surfrace;
+    background: $surface;
 }
