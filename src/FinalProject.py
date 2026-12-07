@@ -594,7 +594,8 @@ class WF_Modding_Project_SearchApp(App[None]):
         self._filtered_indices = [
             i
             for i, rec in enumerate(self._records)
-            if not filter_text or filter_text in str(rec.get("name") or "").lower()
+            #Added parenthesis to make sure the filter fires off and only takes care of items in parenthesis.
+            if (not filter_text or filter_text in str(rec.get("name") or "").lower())
             and (
                 selected_type == "ALL"
                 or str(rec.get("type") or "").strip() == selected_type
@@ -650,16 +651,16 @@ class WF_Modding_Project_SearchApp(App[None]):
         shown = len(self._filtered_indices)
         selection_count = len(self._selected_indices)
         filter_text = self.query_one("#filter-input", Input).value.strip()
-        count_text = f"{shown}/{total}" if filter_text else f"Items ({total})"
+        count_text = f"{shown}/{total}" if filter_text else f"Mods ({total})"
         event.selection_list.border_title = (
-            f"Items ({count_text}) - {selection_count} selected"
+            f"Mod(s) Available ({count_text}) - {selection_count} selected"
         )
 
     # With two different events this code has been changed to be a generic check.
     #This is a double event handler, and the hardest thing to write. 
     #Bug fix: added another @on event to catch both events made by user.
     @on(Input.Changed, "#filter-input")
-    @on(Select.Changed,"#record-list")
+    @on(Select.Changed,"#type-filter")
     def handle_filter_changed(self) -> None:
         """Re-filter the list immediately on every keystroke.
 
