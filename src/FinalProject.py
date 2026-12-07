@@ -580,10 +580,11 @@ class WF_Modding_Project_SearchApp(App[None]):
     #Getting this filter function to work and learning how to was HARD.
     # Not that the filter MUST be set to the searchable ranges(need to figure out a function to
     #add more searchable categories).
-    def _apply_filter(self, query: str) -> None:
+    #Query bug was here, fixed logic so function only references self.
+    def _apply_filter(self) -> None:
         # 1. Normalize the search text for case-insensitive substring matching.
         #Aka code plays the matching game.
-        filter_text = query.strip().lower()
+        filter_text = self.query_one("#filter-input", Input).value.strip().lower()
         # 2. Collect real indexes from `self._records` whose values match
         #    (or keep every index when the filter box is empty).
         #Uses the tuple to do that.
