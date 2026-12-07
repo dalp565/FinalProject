@@ -678,13 +678,23 @@ class WF_Modding_Project_SearchApp(App[None]):
     # Action methods follow Textual's `action_<name>()` naming convention and
     # are triggered automatically by matching entries in `BINDINGS` (here
     # `Binding("ctrl+f", "focus_filter", "Filter")`) or via the Command Palette.
+    #Aka this triggers any bindings made.
 
-    
-    def handle_record_highlighted(self, event:SelectionList.SelectionHighlighted) ->None:
-        if 0 <= event.option_index < len(self._filtered_indices):
-            target_idx = self._filtered_indices[event.option_index]
-            if target_idx != self.current_index:
-                self.current_index = target_idx
+    #Added a @on to trigger highter on items
+    @on(SelectionList.SelectionHighlighted, "#record-list")
+    def handle_record_highlighted(
+        self, event: SelectionList.SelectionHighlighted[int]
+    ) ->None:
+        self._render_details(event.selection.value)
+        # if 0 <= event.option_index < len(self._filtered_indices):
+        #     target_idx = self._filtered_indices[event.option_index]
+        #     if target_idx != self.current_index:
+        #         self.current_index = target_idx
+ 
+        # if 0 <= event.option_index < len(self._filtered_indices):
+        #     target_idx = self._filtered_indices[event.option_index]
+        #     if target_idx != self.current_index:
+        #         self.current_index = target_idx
 
     def action_focus_filter(self) -> None:
         """Focus the top filter input (bound to ``Ctrl+F``)."""
