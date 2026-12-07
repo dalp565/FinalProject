@@ -50,7 +50,7 @@ RULES:
 2. Make it functional first, make it pretty/more advanced later.
 3. Add comments. Always.
 4. Always ask someone else to review the code.
-5. Take breaks. Don't stare at the computer for hours on end frying your brain like you did with the last projects.
+5. Take breaks. Don't stare at the computer for hours on end frying your brain.
 6. Remember to have fun.
 """
 
@@ -118,7 +118,7 @@ class WF_Modding_Project_SearchApp(App[None]):
     #I'm adding a debug here because I need to fix the page update.
     BINDINGS: ClassVar[list[BindingType]] = [
         Binding("ctrl+d", "toggle_debug", "Debug"),
-        Binding("crtl+f", "focus_filter", "Filter"),
+        Binding("ctrl+f", "focus_filter", "Filter"),
         Binding("q", "quit", "Quit"),
     ]
 
@@ -221,11 +221,10 @@ class WF_Modding_Project_SearchApp(App[None]):
     def on_mount(self) -> None:
         selection_list = self.query_one("#record-list", SelectionList)
         selection_list.highlighted = 0
-        self.query_one("#filter-input", Input).focus()
-        # self._update_nav_controls
-        self._render_details(
-            self._filtered_indices[0]  if self._filtered_indices else None
-        )
+        selection_list.focus()
+        self._update_selected_view()
+        self._render_details(self._filtered_indices[0] if self._filtered_indices else None)
+        self.debug(f"Loaded {len(self._records)} records.")
 
     # Much like the painters of old we're copying the greats here.
     # This function is goint to take the tuple and grab a field and use it for our filter.
@@ -293,7 +292,7 @@ class WF_Modding_Project_SearchApp(App[None]):
  
         record = self._records[record_idx]
         name = record.get("name") or f"Record {record_idx+1}"
-        detail_view.border_title= f"Mod Details - {name}"
+        detail_view.border_title= f"Mod - {name}"
         general_info = self.show_general_info(record)
         parsed_stats = parse_level_stats(record.get("levelStats"))
         breakdown_table = self.build_mods_breakdown_table(
@@ -659,6 +658,7 @@ class WF_Modding_Project_SearchApp(App[None]):
         state = "[green]selected[/]" if is_selected else "[yellow]deselected[/]"
         name = self._records[record_idx].get("name") or f"Record {record_idx + 1}"
         self.debug(f"Toggled [bold]{name}[/] to {state}")
+        self._update_selected_view()
 
     # With two different events this code has been changed to be a generic check.
     #This is a double event handler, and the hardest thing to write. 
