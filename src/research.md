@@ -10,12 +10,6 @@ More specifically this is also to keep track of any items of research I find/wan
 
 ## UI building and interactability:
 
-baraltech's guide to menus in pygame:
-- https://www.youtube.com/watch?v=GMBqjxcKogA
-
-Coding with Russ's guide to drag and drop in pygame:
-- https://www.youtube.com/watch?v=Ro82dac_J1Y
-
 Tech with Tim's guide to JSON:
 - https://www.youtube.com/watch?v=-51jxlQaxyA
 
@@ -25,6 +19,12 @@ realpython's guide to Textual:
 How to use requests in Python:
 - https://requests.readthedocs.io/en/latest/
 
+
+Guide to Textual I understudied:
+- https://github.com/frostygresh/rich-textual-guide/tree/master
+
+## UNUSED GUIDES:
+
 Pygame library:
 - Mouse and clicking/focused: https://www.pygame.org/docs/ref/key.html?highlight=text%20box
 - Custom shapes/drawing on the "surface": https://www.pygame.org/docs/ref/draw.html
@@ -32,14 +32,19 @@ Pygame library:
 - Startup and quit: https://www.pygame.org/docs/ref/pygame.html
 - Font rules: https://www.pygame.org/docs/ref/font.html
 
-Textual library:
-- https://textual.textualize.io/
+baraltech's guide to menus in pygame:
+- https://www.youtube.com/watch?v=GMBqjxcKogA
 
+Coding with Russ's guide to drag and drop in pygame:
+- https://www.youtube.com/watch?v=Ro82dac_J1Y
 <br>
 
 
 
 ## Resources:
+
+### Textual library:
+- https://textual.textualize.io/
 
 ### Offical dev supported wiki:
 - https://wiki.warframe.com/
