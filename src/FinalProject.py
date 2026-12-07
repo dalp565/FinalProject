@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 #Standard built in modules with python
-import json
 import re
 from datetime import datetime
 from pathlib import Path
@@ -22,7 +21,6 @@ from textual.binding import Binding, BindingType
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.reactive import reactive
 from textual.widgets import (
-    Button,
     Footer,
     Header,
     Input,
@@ -31,7 +29,6 @@ from textual.widgets import (
     Select,
     SelectionList,
     Static,
-    Switch,
 )
 
 #Advanced goals I might not make it to:
